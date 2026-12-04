@@ -1,0 +1,11 @@
+int i = 0;
+int suma = 0;
+while (i < 4) {
+    if (i == 2) {
+        print(100);
+    } else {
+        suma = suma + i;
+    }
+    i = i + 1;
+}
+print(suma);

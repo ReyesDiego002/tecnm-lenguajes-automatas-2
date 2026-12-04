@@ -102,6 +102,47 @@ static int plegar(TokenType operador, int a, int b, int *valido)
 static void generar_sentencia(Generador *g, const AstNodo *nodo);
 
 /*
+ * Igual que el plegado de generar_expresion, pero sin emitir nada: dice si
+ * la expresion completa es una constante y cuanto vale. Lo usa el while
+ * para saber, antes de poner la etiqueta, si el ciclo nunca se ejecuta.
+ */
+static int valor_fijo(const AstNodo *nodo, int *valor)
+{
+    if (nodo == NULL) {
+        return 0;
+    }
+
+    switch (nodo->tipo) {
+    case AST_NUMERO:
+        *valor = (int)strtol(nodo->token.lexeme, NULL, 10);
+        return 1;
+
+    case AST_UNARIA: {
+        int v;
+        if (!valor_fijo(nodo->hijo, &v)) {
+            return 0;
+        }
+        *valor = -v;
+        return 1;
+    }
+
+    case AST_BINARIA: {
+        const AstNodo *izq = nodo->hijo;
+        const AstNodo *der = izq != NULL ? izq->siguiente : NULL;
+        int a, b, valido = 0;
+        if (!valor_fijo(izq, &a) || !valor_fijo(der, &b)) {
+            return 0;
+        }
+        *valor = plegar(nodo->token.type, a, b, &valido);
+        return valido;
+    }
+
+    default:
+        return 0;
+    }
+}
+
+/*
  * Genera el codigo de una expresion y devuelve donde quedo su valor.
  * Si el resultado se conoce en compilacion, devuelve la constante y no
  * emite nada: por eso no quedan temporales que nadie use.
@@ -176,6 +217,14 @@ static void generar_if(Generador *g, const AstNodo *nodo)
     const AstNodo *si_no = entonces != NULL ? entonces->siguiente : NULL;
 
     Operando prueba = generar_expresion(g, condicion);
+
+    /* codigo muerto: si la condicion quedo plegada a una constante, la
+       rama que nunca se ejecuta no se emite, y tampoco el salto */
+    if (prueba.es_constante) {
+        generar_sentencia(g, prueba.valor != 0 ? entonces : si_no);
+        return;
+    }
+
     unsigned salida = nueva_etiqueta(g);
 
     fprintf(g->salida, "ifFalso %s goto L%u\n", prueba.texto, salida);
@@ -199,12 +248,29 @@ static void generar_while(Generador *g, const AstNodo *nodo)
     const AstNodo *condicion = nodo->hijo;
     const AstNodo *cuerpo = condicion != NULL ? condicion->siguiente : NULL;
 
+    /* codigo muerto: while con condicion constante falsa nunca entra, asi
+       que no se emite nada. Plegar la condicion aqui no emite codigo,
+       porque una constante no genera instrucciones. */
+    int fijo;
+    if (valor_fijo(condicion, &fijo) && fijo == 0) {
+        return;
+    }
+
     /* la condicion se vuelve a evaluar en cada vuelta, por eso va
        despues de la etiqueta de inicio */
     unsigned inicio = nueva_etiqueta(g);
     fprintf(g->salida, "L%u:\n", inicio);
 
     Operando prueba = generar_expresion(g, condicion);
+
+    /* condicion constante verdadera: ciclo sin salida, no hace falta
+       el ifFalso (seria "ifFalso 1", que nunca salta) */
+    if (prueba.es_constante) {
+        generar_sentencia(g, cuerpo);
+        fprintf(g->salida, "goto L%u\n", inicio);
+        return;
+    }
+
     unsigned fin = nueva_etiqueta(g);
 
     fprintf(g->salida, "ifFalso %s goto L%u\n", prueba.texto, fin);

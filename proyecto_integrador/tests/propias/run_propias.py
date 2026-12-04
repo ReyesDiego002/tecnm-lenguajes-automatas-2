@@ -16,6 +16,9 @@ Convencion de archivos (un caso = un .lj + su archivo esperado):
     caso.lj + caso.err      -> se corre con --check; el .err tiene "LINEA CODIGO"
                                (por ejemplo: 2 E01) y se exige salida 1 y el
                                diagnostico en esa linea
+    caso.lj + caso.tac      -> se corre con --tac y se compara linea por linea;
+                               ademas se exige que no quede ninguna operacion
+                               entre constantes ni un temporal que nadie use
 
 Si un .lj no tiene ningun archivo esperado, se reporta como caso incompleto.
 """
@@ -116,11 +119,43 @@ def revisar_error(prog: Path, errores: list[str]) -> None:
         )
 
 
+def revisar_tac(prog: Path, errores: list[str]) -> None:
+    """caso.tac: TAC exacto + las dos optimizaciones del Hito 3."""
+    esperado = [l.strip() for l in prog.with_suffix(".tac").read_text(encoding="utf-8").splitlines() if l.strip()]
+    r = ejecutar(prog, "--tac")
+    if r.returncode != 0:
+        errores.append(f"{prog.name}: --tac termino con {r.returncode}\n"
+                       f"  stdout: {r.stdout.strip()!r}")
+        return
+    obtenido = [l.strip() for l in r.stdout.splitlines() if l.strip()]
+
+    # plegado: ninguna operacion ni ifFalso con puros numeros
+    for linea in obtenido:
+        if re.search(r"=\s*-?\d+\s*(?:[-+*/<>]|<=|>=|==|!=)\s*-?\d+$", linea) \
+                or re.match(r"ifFalso\s+-?\d+\s", linea):
+            errores.append(f"{prog.name}: quedo una operacion entre constantes: {linea}")
+            return
+
+    # codigo muerto: cada temporal asignado se lee despues
+    for i, linea in enumerate(obtenido):
+        m = re.match(r"(_t\d+)\s*=", linea)
+        if m and not any(re.search(rf"\b{m.group(1)}\b", l) for l in obtenido[i + 1:]):
+            errores.append(f"{prog.name}: el temporal {m.group(1)} se asigna y nadie lo usa")
+            return
+
+    if obtenido != esperado:
+        errores.append(
+            f"{prog.name}: TAC distinto\n"
+            f"  esperado: {esperado}\n  obtenido: {obtenido}"
+        )
+
+
 REVISIONES = [
     (".out", revisar_salida),
     (".ast", revisar_ast),
     (".tokens", revisar_tokens),
     (".err", revisar_error),
+    (".tac", revisar_tac),
 ]
 
 
@@ -144,7 +179,7 @@ def main() -> int:
         esperados = [(ext, fn) for ext, fn in REVISIONES
                      if prog.with_suffix(ext).exists()]
         if not esperados:
-            print(f"{GRIS}-{FIN} {prog.name}: sin archivo esperado (.out/.ast/.tokens/.err)")
+            print(f"{GRIS}-{FIN} {prog.name}: sin archivo esperado (.out/.ast/.tokens/.err/.tac)")
             continue
         for _, revision in esperados:
             total += 1

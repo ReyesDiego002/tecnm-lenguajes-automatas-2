@@ -1,0 +1,13 @@
+int x = 2 * 3 + 4;
+if (1 < 2) {
+    print(x);
+} else {
+    print(0);
+}
+if (4 / 2 == 3) {
+    print(99);
+}
+while (0) {
+    print(7);
+}
+print(-(2 + 3));

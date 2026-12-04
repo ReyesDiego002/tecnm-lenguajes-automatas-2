@@ -1,0 +1,4 @@
+int base = 2 * 3 + 4;
+int total = base * (10 - 8);
+total = total + -(1 + 1);
+print(total);
