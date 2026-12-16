@@ -2,7 +2,7 @@
 
 **Equipo:** Alvarado Martinez Juan Pablo, Hernandez Naranjo Ricardo, Canul Llanes Leslie Tamara, Martinez Reyes Diego, Desiderio Lopez Pablo Uriel.
 **Repositorio:** https://github.com/Juanp-Alvarado/tecnm-lenguajes-automatas-2.git  
-**Tag actual:** v0.3-hito3
+**Tag actual:** v1.0-hito4
 
 Completa una sección antes de cada clase de avance. Tres bullets y el commit.
 
@@ -19,19 +19,19 @@ Completa una sección antes de cada clase de avance. Tres bullets y el commit.
 
 ## Avance 1 · Sesión 08
 
-1. **Qué compila hoy** (comando exacto):
-2. **Qué falla y por qué**:
-3. **Qué sigue**:
-4. **Commit**:
+1. **Qué compila hoy** (comando exacto): `make && ./lenguajito programa.lj --tokens` lista los tokens con línea y columna, y `./lenguajito programa.lj --ast` imprime el árbol de un programa con el parser descendente recursivo (`parser.c`, `ast.c`).
+2. **Qué falla y por qué**: el tipo de cada token sale con el nombre interno del lexer y no con `KW`/`ID`/`NUM`/`OP`/`DELIM` de la especificación, y no se imprime la línea `EOF`. Los caracteres inválidos se reportan en `stderr` sin el formato `archivo:línea:columna: error S01`. `--check` todavía no existe.
+3. **Qué sigue**: ajustar `--tokens` al formato de la especificación, implementar `--check` con los diagnósticos en `stdout` y agregar las primeras pruebas propias (`tests/propias/`) para el Hito 1.
+4. **Commit**: `28fdc09` — cuaderno de pruebas del analizador sintáctico (parser y AST en `da8846d`, `5f6439b`)
 
 ---
 
 ## Avance 2 · Sesión 15
 
-1. **Qué compila hoy** (comando exacto):
-2. **Qué falla y por qué**:
-3. **Qué sigue**:
-4. **Commit**:
+1. **Qué compila hoy** (comando exacto): `make && ./lenguajito programa.lj --check` termina con 0 si no hay errores y con 1 si encuentra una variable no declarada o leída sin valor (`E01`); `--tokens` ya usa el formato de la especificación. `make test-hito1` pasa.
+2. **Qué falla y por qué**: la tabla de símbolos es una sola lista, sin ámbitos: al cerrar un bloque sus variables siguen visibles, no se permite el shadowing y no se detecta la redeclaración en el mismo ámbito (`E02`). Tampoco existen `E04` ni `--run`.
+3. **Qué sigue**: ámbitos anidados con entrada y salida de bloque (push/pop), error `E02`, pruebas propias de ámbitos y bloques, y un `--run` que interprete el AST para probar la semántica.
+4. **Commit**: `ab91cfa` — Hito 1: `--tokens` con formato de la especificación, `--check` y semántica (`E01`)
 
 ---
 
@@ -46,7 +46,7 @@ Completa una sección antes de cada clase de avance. Tres bullets y el commit.
 
 ## Avance 4 · Sesión 35
 
-1. **Qué compila hoy** (comando exacto):
-2. **Qué falla y por qué**:
-3. **Qué sigue**:
-4. **Commit**:
+1. **Qué compila hoy** (comando exacto): `make && ./lenguajito programa.lj --tac` imprime el código de tres direcciones ya optimizado (plegado de constantes, ramas con condición constante y `while (0)` eliminados), y `--run` ejecuta el programa interpretando el AST. `make test-hito3` pasa 15/15 y las pruebas propias 20/20.
+2. **Qué falla y por qué**: no existe `--asm` ni se genera un binario, y `make test` marca 19/20. `--run` usa el intérprete (`interprete.c`), y a partir del Hito 4 debe ejecutar el binario generado. Además, el TAC pierde el shadowing (las variables conservan su nombre), así que no sirve tal cual como entrada del backend.
+3. **Qué sigue**: escribir `codegen.c` para generar ensamblador AT&T x86-64 (`.text`, `.globl main`, prólogo, cuerpo y epílogo, variables en la pila) desde el AST; escribir `enlace.c` para ensamblar con `as`, enlazar con `gcc` y ejecutar el binario; comprobar el ELF con `file`/`readelf`; preparar pruebas de ejecución y la demo final.
+4. **Commit**: `a1da175` — Hito 3: completa documento de entrega (tag `v0.3-hito3` en `cac19bf`)

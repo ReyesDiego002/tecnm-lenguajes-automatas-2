@@ -1,0 +1,11 @@
+// Programa 3: optimizacion visible
+int base = 2 * 3 + 4;
+if (10 > 20) {
+    print(1);
+} else {
+    print(base);
+}
+while (0) {
+    print(99);
+}
+print(base + 1);

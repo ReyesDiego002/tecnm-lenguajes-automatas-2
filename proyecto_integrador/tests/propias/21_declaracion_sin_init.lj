@@ -1,0 +1,16 @@
+// declaraciones sin valor inicial que reciben su valor despues
+int y;
+y = 4;
+print(y);
+int z;
+if (y > 3) {
+    z = y * 2;
+} else {
+    z = 0;
+}
+print(z);
+{
+    int w;
+    w = y + z;
+    print(w);
+}

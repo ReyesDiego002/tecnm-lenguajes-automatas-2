@@ -1,0 +1,25 @@
+// tres while anidados con if/else y tres niveles de shadowing de x
+int x = 1;
+int i = 0;
+while (i < 2) {
+    int x = 10;
+    int j = 0;
+    while (j < 2) {
+        int x = 100;
+        int k = 0;
+        while (k < 2) {
+            if (k == 0) {
+                print(x + i * 10 + j);
+            } else {
+                x = x + 1;
+                print(x);
+            }
+            k = k + 1;
+        }
+        j = j + 1;
+    }
+    x = x + i;
+    print(x);
+    i = i + 1;
+}
+print(x);

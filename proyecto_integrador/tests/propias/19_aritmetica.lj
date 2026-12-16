@@ -1,0 +1,14 @@
+// division entera con negativos (trunca hacia cero), anidamiento a la derecha,
+// comparaciones usadas como valor e INT_MIN
+print(7 / 2);
+print(-7 / 2);
+print(7 / -2);
+int a = -7;
+int b = 2;
+print(a / b);
+print(-a * b);
+print(a - (b - (a - b)));
+print((a < b) + (a == b) * 10 + (a != b) * 100);
+print(-2147483647 - 1);
+int m = -2147483647 - 1;
+print(m + 1);

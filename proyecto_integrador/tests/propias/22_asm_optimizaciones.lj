@@ -1,0 +1,14 @@
+// optimizaciones visibles en el ensamblador: plegado, salto directo,
+// rama muerta eliminada y while (0) eliminado
+int x = 2 * 3 + 4;
+if (x < 20) {
+    print(x);
+}
+if (1 < 2) {
+    print(1);
+} else {
+    print(0);
+}
+while (0) {
+    print(99);
+}

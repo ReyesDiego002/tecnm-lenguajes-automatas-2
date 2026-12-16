@@ -19,6 +19,9 @@ Convencion de archivos (un caso = un .lj + su archivo esperado):
     caso.lj + caso.tac      -> se corre con --tac y se compara linea por linea;
                                ademas se exige que no quede ninguna operacion
                                entre constantes ni un temporal que nadie use
+    caso.lj + caso.asm      -> se corre con --asm; cada linea del .asm es un
+                               fragmento que debe aparecer en el ensamblador,
+                               y si empieza con `!` NO debe aparecer
 
 Si un .lj no tiene ningun archivo esperado, se reporta como caso incompleto.
 """
@@ -150,12 +153,35 @@ def revisar_tac(prog: Path, errores: list[str]) -> None:
         )
 
 
+def revisar_asm(prog: Path, errores: list[str]) -> None:
+    """caso.asm: fragmentos que deben (o, con `!`, no deben) salir en --asm."""
+    r = ejecutar(prog, "--asm")
+    if r.returncode != 0:
+        errores.append(f"{prog.name}: --asm termino con {r.returncode}\n"
+                       f"  stderr: {r.stderr.strip()!r}")
+        return
+    asm = " ".join(r.stdout.split())        # espacios y tabuladores no importan
+    for linea in prog.with_suffix(".asm").read_text(encoding="utf-8").splitlines():
+        linea = linea.strip()
+        if not linea:
+            continue
+        prohibido = linea.startswith("!")
+        fragmento = " ".join(linea.lstrip("!").split())
+        if prohibido and fragmento in asm:
+            errores.append(f"{prog.name}: el ensamblador NO debia tener '{fragmento}'")
+            return
+        if not prohibido and fragmento not in asm:
+            errores.append(f"{prog.name}: falta '{fragmento}' en el ensamblador")
+            return
+
+
 REVISIONES = [
     (".out", revisar_salida),
     (".ast", revisar_ast),
     (".tokens", revisar_tokens),
     (".err", revisar_error),
     (".tac", revisar_tac),
+    (".asm", revisar_asm),
 ]
 
 
@@ -179,7 +205,7 @@ def main() -> int:
         esperados = [(ext, fn) for ext, fn in REVISIONES
                      if prog.with_suffix(ext).exists()]
         if not esperados:
-            print(f"{GRIS}-{FIN} {prog.name}: sin archivo esperado (.out/.ast/.tokens/.err/.tac)")
+            print(f"{GRIS}-{FIN} {prog.name}: sin archivo esperado (.out/.ast/.tokens/.err/.tac/.asm)")
             continue
         for _, revision in esperados:
             total += 1

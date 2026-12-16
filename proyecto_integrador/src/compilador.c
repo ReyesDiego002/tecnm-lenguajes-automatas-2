@@ -1,7 +1,7 @@
 /**
  * @file compilador.c
  * @brief Modulo principal del compilador de Lenguajito: recibe la ruta del
- *        archivo y el modo (--tokens, --ast, --check) y llama a cada etapa.
+ *        archivo y el modo (--tokens, --ast, --check, --tac, --asm, --run) y llama a cada etapa.
  * @curso Lenguajes y Automatas II (SCD-1016)
  */
 
@@ -13,7 +13,8 @@
 #include "lexer.h"
 #include "parser.h"
 #include "semantica.h"
-#include "interprete.h"
+#include "codegen.h"
+#include "enlace.h"
 #include "tac.h"
 
 /* Lee todo el archivo fuente a un buffer terminado en '\0' (NULL si falla). */
@@ -138,7 +139,8 @@ int compilar(const char *ruta, const char *modo) {
         return errores > 0 ? 1 : 0;
     }
 
-        /* --run (Hito 2): interpreta el AST. Desde el Hito 4 debe ejecutar el binario. */
+    /* --run (Hito 4): compila, ensambla con as, enlaza con gcc y ejecuta el
+       binario generado (ya no se interpreta el AST) */
     if (strcmp(modo, "--run") == 0) {
         AstNodo *raiz = parser_analizar(codigo, ruta, stdout);
         free(codigo);
@@ -152,10 +154,10 @@ int compilar(const char *ruta, const char *modo) {
             return 1;
         }
 
-        interprete_ejecutar(raiz, stdout);
+        int resultado = enlace_ejecutar(raiz);
         ast_liberar(raiz);
-        return 0;
-}
+        return resultado;
+    }
 
     /* --tac (Hito 3): codigo de tres direcciones, ya optimizado */
     if (strcmp(modo, "--tac") == 0) {
@@ -176,8 +178,27 @@ int compilar(const char *ruta, const char *modo) {
         return 0;
     }
 
-    /* modos pendientes para los siguientes hitos */
+    /* --asm (Hito 4): ensamblador x86-64 en sintaxis AT&T */
+    if (strcmp(modo, "--asm") == 0) {
+        AstNodo *raiz = parser_analizar(codigo, ruta, stdout);
+        free(codigo);
+
+        if (raiz == NULL) {
+            return 1;
+        }
+
+        if (semantica_revisar(raiz, ruta, stdout) > 0) {
+            ast_liberar(raiz);
+            return 1;
+        }
+
+        int fallo = codegen_generar(raiz, stdout);
+        ast_liberar(raiz);
+        return fallo ? 1 : 0;
+    }
+
+    /* modo desconocido (main.c ya lo valida, esto es solo una red de seguridad) */
     free(codigo);
-    fprintf(stderr, "%s: el modo '%s' aún no está implementado en este hito\n", ruta, modo);
+    fprintf(stderr, "%s: el modo '%s' no esta implementado\n", ruta, modo);
     return 1;
 }
